@@ -1,5 +1,7 @@
 # turn-doctor
 
+**Try it in a browser:** <https://ailaohuyu.github.io/turn-doctor/> — no install, no account.
+
 A free, browser-side diagnostic for a TURN relay that "is not working".
 
 "No video through the relay" usually has one of two causes that look identical from a
