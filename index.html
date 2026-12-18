@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>turn-doctor — browser-side TURN relay diagnostic</title>
+<meta name="description" content="A free browser probe that separates a TURN relay whose UDP port is unreachable from one that is reachable and refuses the credential or allocation.">
+<meta property="og:title" content="turn-doctor — browser-side TURN relay diagnostic">
+<meta property="og:description" content="Tells you whether your TURN relay never answered or answered and refused, using two independent WebRTC probes.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f1115'/%3E%3Cpath d='M8 16h6l2-6 2 12 2-6h4' fill='none' stroke='%235b8cff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+
+<nav class="top">
+  <b>turn-doctor</b>
+  <a href="./">Relay test</a>
+  <a href="docs/coturn-fixes.md">coturn fixes</a>
+  <a href="https://lowlatencykit.com/">Low-Latency Kit</a>
+  <span class="badge" id="verdict">not run</span>
+</nav>
+
+<h1>Does your TURN relay answer at all — and if so, why is it refusing?</h1>
+<p class="lead">
+  Two probes, run entirely in your browser. “No video through the relay” usually has one
+  of two causes that look identical from a media session: the relay's UDP port is
+  unreachable from where you are, or the port is fine and the relay refused the
+  allocation. This page tells those apart and shows the candidates it actually saw.
+</p>
+
+<div class="card">
+  <div class="row">
+    <input id="turn-url" type="text" class="grow"
+      placeholder="turn:turn.example.com:3478" autocomplete="off" spellcheck="false">
+  </div>
+  <div class="row" style="margin-top:10px">
+    <input id="turn-user" type="text" class="grow" placeholder="username"
+      autocomplete="off" spellcheck="false">
+    <input id="turn-pass" type="text" class="grow" placeholder="credential"
+      autocomplete="off" spellcheck="false">
+  </div>
+  <p class="muted" id="prefill" style="margin:12px 0">Enter your relay details, or pre-fill with ?turn=turn:host:3478&amp;user=label</p>
+  <button class="btn" id="run" type="button">Run relay test</button>
+</div>
+
+<div class="card" style="margin-top:18px">
+  <b>Result</b>
+  <table class="stats" id="result"></table>
+  <p class="muted" id="advice" style="margin:12px 0 0"></p>
+</div>
+
+<div class="card" style="margin-top:18px">
+  <b>What the two probes mean</b>
+  <ul class="muted" style="margin:8px 0 0">
+    <li><b>Port unreachable</b> — the relay never answered. Open 3478/UDP and the relay
+      range (coturn's <code>min-port</code>..<code>max-port</code>) in the cloud security
+      group <i>and</i> the host firewall. On a cloud VM, a missing <code>external-ip</code>
+      in <code>turnserver.conf</code> looks the same from here.</li>
+    <li><b>Relay refused</b> — the port answers, so the network is fine and the relay said
+      no. Usually the credential (a 441 in the coturn log), or the relay range was never
+      opened even though the control port was.</li>
+    <li><b>Pass</b> — a relay candidate came back with these credentials. TURN is working;
+      if a session still fails, the cause is elsewhere.</li>
+  </ul>
+</div>
+
+<div class="card" style="margin-top:18px">
+  <b>Candidates</b>
+  <pre class="cand" id="raw"></pre>
+</div>
+
+<h2>How it works</h2>
+<ul class="muted">
+  <li><b>Probe 1 — is the UDP port reachable?</b> It sends a plain STUN binding request to
+    the same <code>host:port</code> that <code>turn:</code> uses and watches for a
+    server-reflexive candidate. <code>turns:</code> on 5349 is TLS on its own port and is
+    not probed this way.</li>
+  <li><b>Probe 2 — does the relay hand out a candidate?</b> It opens a peer connection with
+    <code>iceTransportPolicy: 'relay'</code> and your username and credential, so a relay
+    candidate is the only thing that can come back.</li>
+</ul>
+
+<h2>What this is not</h2>
+<ul class="muted">
+  <li>Not a speed or quality benchmark — it allocates and reports, it does not relay media.</li>
+  <li>Not a packet capture. If both probes pass and a session still fails, the fault is in
+    the ICE configuration or the application, not the relay.</li>
+  <li>Nothing leaves your browser: the relay URL, username and credential are sent only to
+    the relay you name, by the WebRTC stack.</li>
+</ul>
+
+<p class="muted">
+  Symptom-by-symptom fixes: <a href="docs/coturn-fixes.md">docs/coturn-fixes.md</a>.
+  The relay, signaling and SFU this tool was extracted from are part of
+  <a href="https://lowlatencykit.com/">Low-Latency Kit</a>.
+</p>
+
+<footer>
+  turn-doctor is MIT licensed. Extracted from the diagnostic page of Low-Latency Kit.
+</footer>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
